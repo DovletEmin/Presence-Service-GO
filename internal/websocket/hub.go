@@ -100,6 +100,7 @@ func (h *Hub) Run() {
 			h.broadcastActivityUpdate(update)
 
 		case <-h.ctx.Done():
+			h.logger.Info("Hub shutting down...")
 			return
 		}
 	}
