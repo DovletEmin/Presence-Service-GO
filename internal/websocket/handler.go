@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"presence-service/internal/domain"
+	"presence-service/internal/validator"
 
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
@@ -42,6 +43,12 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	userID := r.URL.Query().Get("user_id")
 	if userID == "" {
 		http.Error(w, "user_id is required", http.StatusBadRequest)
+		return
+	}
+
+	// Validate user ID
+	if err := validator.ValidateUserID(userID); err != nil {
+		http.Error(w, "invalid user_id format", http.StatusBadRequest)
 		return
 	}
 
