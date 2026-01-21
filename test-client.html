@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presence Service - Test Client</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { color: #4CAF50; margin-bottom: 20px; }
+        .panel {
+            background: #16213e;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .panel h2 { color: #4CAF50; margin-bottom: 15px; font-size: 18px; }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .status.connected { background: #2d5016; color: #8bc34a; }
+        .status.disconnected { background: #5c1010; color: #f44336; }
+        .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+        button.primary { background: #4CAF50; color: white; }
+        button.danger { background: #f44336; color: white; }
+        button.secondary { background: #2196F3; color: white; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        input, select {
+            padding: 10px;
+            border: 2px solid #0f3460;
+            border-radius: 4px;
+            background: #0f3460;
+            color: #eee;
+            font-size: 14px;
+        }
+        input:focus, select:focus { outline: none; border-color: #4CAF50; }
+        .log-container {
+            background: #0f3460;
+            border-radius: 4px;
+            padding: 15px;
+            height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+        .log-entry {
+            padding: 5px;
+            margin-bottom: 5px;
+            border-left: 3px solid #4CAF50;
+            padding-left: 10px;
+        }
+        .log-entry.error { border-left-color: #f44336; color: #f44336; }
+        .log-entry.warning { border-left-color: #ff9800; color: #ff9800; }
+        .log-entry.success { border-left-color: #8bc34a; color: #8bc34a; }
+        .timestamp { color: #888; font-size: 11px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #aaa; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+        .user-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .user-badge {
+            padding: 8px 12px;
+            background: #0f3460;
+            border-radius: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .user-badge .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #8bc34a;
+        }
+        .user-badge .status-dot.offline { background: #f44336; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔌 Presence Service - Test Client</h1>
+        
+        <div class="panel">
+            <h2>Connection</h2>
+            <div id="connection-status" class="status disconnected">Disconnected</div>
+            
+            <div class="form-group">
+                <label>User ID:</label>
+                <input type="text" id="user-id" value="user-123" placeholder="Enter user ID">
+            </div>
+            
+            <div class="controls">
+                <button class="primary" onclick="connect()">Connect</button>
+                <button class="danger" onclick="disconnect()">Disconnect</button>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="panel">
+                <h2>Presence Control</h2>
+                <div class="form-group">
+                    <label>Status:</label>
+                    <select id="presence-status">
+                        <option value="online">Online</option>
+                        <option value="away">Away</option>
+                        <option value="idle">Idle</option>
+                        <option value="in_call">In Call</option>
+                        <option value="offline">Offline</option>
+                    </select>
+                </div>
+                <button class="secondary" onclick="updateStatus()">Update Status</button>
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>Subscribe to Users (comma-separated):</label>
+                    <input type="text" id="subscribe-users" placeholder="user1, user2, user3">
+                </div>
+                <button class="secondary" onclick="subscribeToUsers()">Subscribe</button>
+            </div>
+
+            <div class="panel">
+                <h2>Activity</h2>
+                <div class="form-group">
+                    <label>Channel ID:</label>
+                    <input type="text" id="channel-id" value="channel-123">
+                </div>
+                <div class="controls">
+                    <button class="secondary" onclick="sendTyping()">Send Typing</button>
+                </div>
+                
+                <h2 style="margin-top: 20px;">Subscribed Users</h2>
+                <div id="subscribed-users" class="user-list">
+                    <span style="color: #888;">No subscriptions</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Activity Log</h2>
+            <button class="secondary" onclick="clearLog()" style="margin-bottom: 10px;">Clear Log</button>
+            <div id="log" class="log-container"></div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let sessionId = null;
+        let heartbeatInterval = null;
+        let subscribedUsers = new Set();
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            entry.innerHTML = `<span class="timestamp">[${timestamp}]</span> ${message}`;
+            
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusDiv = document.getElementById('connection-status');
+            if (connected) {
+                statusDiv.className = 'status connected';
+                statusDiv.textContent = 'Connected';
+            } else {
+                statusDiv.className = 'status disconnected';
+                statusDiv.textContent = 'Disconnected';
+            }
+        }
+
+        function connect() {
+            const userId = document.getElementById('user-id').value;
+            if (!userId) {
+                log('Please enter a user ID', 'error');
+                return;
+            }
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                log('Already connected', 'warning');
+                return;
+            }
+
+            const wsUrl = `ws://localhost:8080/ws?user_id=${userId}`;
+            log(`Connecting to ${wsUrl}...`);
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                log('WebSocket connection established', 'success');
+                updateConnectionStatus(true);
+                startHeartbeat();
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const message = JSON.parse(event.data);
+                    handleMessage(message);
+                } catch (e) {
+                    log(`Error parsing message: ${e.message}`, 'error');
+                }
+            };
+
+            ws.onerror = (error) => {
+                log(`WebSocket error: ${error}`, 'error');
+            };
+
+            ws.onclose = () => {
+                log('WebSocket connection closed', 'warning');
+                updateConnectionStatus(false);
+                stopHeartbeat();
+            };
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+            stopHeartbeat();
+        }
+
+        function startHeartbeat() {
+            heartbeatInterval = setInterval(() => {
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    const msg = {
+                        type: 'heartbeat',
+                        timestamp: Date.now()
+                    };
+                    ws.send(JSON.stringify(msg));
+                    log('❤️ Heartbeat sent');
+                }
+            }, 30000); // 30 seconds
+        }
+
+        function stopHeartbeat() {
+            if (heartbeatInterval) {
+                clearInterval(heartbeatInterval);
+                heartbeatInterval = null;
+            }
+        }
+
+        function updateStatus() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                log('Not connected', 'error');
+                return;
+            }
+
+            const status = document.getElementById('presence-status').value;
+            const msg = {
+                type: 'presence_update',
+                data: { status },
+                timestamp: Date.now()
+            };
+            
+            ws.send(JSON.stringify(msg));
+            log(`Updating status to: ${status}`, 'success');
+        }
+
+        function subscribeToUsers() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                log('Not connected', 'error');
+                return;
+            }
+
+            const usersInput = document.getElementById('subscribe-users').value;
+            const userIds = usersInput.split(',').map(u => u.trim()).filter(u => u);
+            
+            if (userIds.length === 0) {
+                log('No users to subscribe', 'warning');
+                return;
+            }
+
+            const msg = {
+                type: 'subscribe',
+                data: { user_ids: userIds },
+                timestamp: Date.now()
+            };
+            
+            ws.send(JSON.stringify(msg));
+            userIds.forEach(u => subscribedUsers.add(u));
+            updateSubscribedUsersList();
+            log(`Subscribed to: ${userIds.join(', ')}`, 'success');
+        }
+
+        function sendTyping() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                log('Not connected', 'error');
+                return;
+            }
+
+            const channelId = document.getElementById('channel-id').value;
+            const msg = {
+                type: 'activity_update',
+                data: {
+                    activity: 'typing',
+                    channel_id: channelId
+                },
+                timestamp: Date.now()
+            };
+            
+            ws.send(JSON.stringify(msg));
+            log(`Sent typing indicator for channel: ${channelId}`, 'success');
+        }
+
+        function handleMessage(message) {
+            switch (message.type) {
+                case 'ack':
+                    log('✓ Acknowledged', 'success');
+                    break;
+                    
+                case 'presence_update':
+                    const data = message.data;
+                    log(`📢 Presence Update: User ${data.user_id} is now ${data.status} (was: ${data.previous_status})`, 'success');
+                    break;
+                    
+                case 'error':
+                    log(`❌ Error [${message.data.code}]: ${message.data.message}`, 'error');
+                    break;
+                    
+                default:
+                    log(`Received message: ${JSON.stringify(message)}`);
+            }
+        }
+
+        function updateSubscribedUsersList() {
+            const container = document.getElementById('subscribed-users');
+            if (subscribedUsers.size === 0) {
+                container.innerHTML = '<span style="color: #888;">No subscriptions</span>';
+                return;
+            }
+
+            container.innerHTML = '';
+            subscribedUsers.forEach(userId => {
+                const badge = document.createElement('div');
+                badge.className = 'user-badge';
+                badge.innerHTML = `
+                    <div class="status-dot"></div>
+                    <span>${userId}</span>
+                `;
+                container.appendChild(badge);
+            });
+        }
+
+        // Initialize
+        log('Presence Service Test Client ready', 'success');
+        log('Enter a user ID and click Connect to start');
+    </script>
+</body>
+</html>
