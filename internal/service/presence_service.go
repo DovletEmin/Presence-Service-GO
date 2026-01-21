@@ -239,6 +239,14 @@ func (s *presenceService) CleanupExpiredSessions(ctx context.Context) error {
 
 // Internal helper to update and broadcast user presence
 func (s *presenceService) updateUserPresence(ctx context.Context, userID string) error {
+	// Get previous status BEFORE calculating new one
+	previousPresence, _ := s.repo.GetUserPresence(ctx, userID)
+	var previousStatus domain.PresenceStatus
+	if previousPresence != nil {
+		previousStatus = previousPresence.Status
+	}
+
+	// Calculate new presence
 	presence, err := s.GetUserPresence(ctx, userID)
 	if err != nil {
 		return err
@@ -247,13 +255,6 @@ func (s *presenceService) updateUserPresence(ctx context.Context, userID string)
 	// Save presence
 	if err := s.repo.SaveUserPresence(ctx, presence); err != nil {
 		return err
-	}
-
-	// Get previous status for comparison
-	previousPresence, _ := s.repo.GetUserPresence(ctx, userID)
-	var previousStatus domain.PresenceStatus
-	if previousPresence != nil {
-		previousStatus = previousPresence.Status
 	}
 
 	// Publish update only if status changed
