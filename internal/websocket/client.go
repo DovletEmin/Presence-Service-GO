@@ -290,6 +290,12 @@ func (c *Client) SendPresenceUpdate(update *domain.PresenceUpdate) {
 
 	select {
 	case c.Send <- data:
+	case <-time.After(5 * time.Second):
+		// Timeout to prevent blocking
+		c.logger.Warn("Failed to send presence update: timeout")
+	case <-c.ctx.Done():
+		// Client is closing
+		return
 	default:
 		c.logger.Warn("Client send buffer full, closing connection")
 		c.hub.Unregister <- c
