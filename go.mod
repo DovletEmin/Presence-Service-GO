@@ -1,6 +1,8 @@
 module presence-service
 
-go 1.21
+go 1.24.0
+
+toolchain go1.24.5
 
 require (
 	github.com/google/uuid v1.5.0
@@ -9,6 +11,7 @@ require (
 	github.com/prometheus/client_golang v1.18.0
 	github.com/redis/go-redis/v9 v9.4.0
 	github.com/sirupsen/logrus v1.9.4
+	golang.org/x/time v0.14.0
 )
 
 require (
